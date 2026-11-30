@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Y16 / Y8 算法前后对比</title>
+<style>
+:root{font:16px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:#e9eef6;background:#111720;--panel:#1a2330;--line:#36485b;--muted:#b0bed0;--accent:#8ed6e1}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:1840px;margin:auto;padding:20px 24px}h1{font-size:1.6rem;margin:10px 0 3px}h2{font-size:1.1rem;margin:0}p{margin:5px 0}a{color:var(--accent)}button,input,select{font:inherit;color:inherit}button,select,input[type=number]{border:1px solid #52677c;border-radius:5px;background:#111b27;padding:6px 9px;min-height:36px}button{cursor:pointer}button:hover:enabled{background:#273e50;border-color:var(--accent)}button:disabled,input:disabled{opacity:.45;cursor:default}.primary{background:#a9dfe7;color:#102735;font-weight:650}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.muted,.note{color:var(--muted)}.note{font-size:.875rem}.header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.toolbar{padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}.toolbar label{display:inline-flex;align-items:center;gap:7px}.toolbar input[type=number]{width:86px}.framebar{display:grid;grid-template-columns:auto minmax(140px,1fr) auto;gap:12px;align-items:center}input[type=range],input[type=checkbox]{accent-color:var(--accent)}input[type=range]{width:100%}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.side{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden}.side-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.side[data-side=B] .side-head{border-top:3px solid #ddb871}.side[data-side=A] .side-head{border-top:3px solid #81c3d8}.side-body{padding:12px 14px}.drop{border:1px dashed #627d93;border-radius:6px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.drop.over{background:#29475b;border-color:var(--accent)}.drop strong{font-size:.95rem}.input-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.drop:focus-within{outline:2px solid var(--accent);outline-offset:3px}.settings{gap:8px;font-size:.875rem}.settings label{display:flex;align-items:center;gap:5px}.settings input{width:78px}.settings select{max-width:100%}.source-meta{margin:9px 0 0;min-height:21px;font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}.display-settings{margin:10px 0}.display-settings summary{cursor:pointer;color:var(--accent);font-size:.875rem}.display-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:9px}.display-controls label{font-size:.875rem;color:var(--muted)}.display-controls input{display:block;width:100%;margin-top:4px;min-width:0}.display-settings .row{margin-top:9px}.display-settings button{font-size:.875rem}.viewport{position:relative;height:clamp(280px,49vh,620px);background:#080d14;overflow:hidden;touch-action:none;cursor:crosshair;user-select:none}.viewport.zoomed{cursor:grab}.viewport.dragging{cursor:grabbing}.viewport canvas{position:absolute;image-rendering:pixelated;max-width:none;pointer-events:none}.placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--muted)}.marker{position:absolute;width:17px;height:17px;border:1px solid #ffdf71;box-shadow:0 0 0 1px #000;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}.foot{padding:9px 14px;min-height:75px;font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.foot b{color:#edf5fa;font-weight:500}.error{border-left:3px solid #f19c84;color:#ffbdad;padding:8px 12px;background:#302327;overflow-wrap:anywhere;margin-bottom:12px}.message{margin:8px 0;font-size:.875rem;color:#ecd59d;min-height:21px}#pixelReadout{font-variant-numeric:tabular-nums;color:#b6e3eb;margin:10px 0;min-height:24px;overflow-wrap:anywhere}.file-list{font-size:.875rem;color:var(--muted);max-height:160px;overflow:auto;padding-left:22px;overflow-wrap:anywhere}.zoom button[aria-pressed=true]{background:#284d60;border-color:var(--accent)}details.help{margin:15px 0;color:var(--muted);font-size:.875rem}details.help summary{cursor:pointer}details.help li{margin:6px 0}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.save-row{justify-content:space-between;margin-top:10px}#frameNumber{width:78px}#frameTotal{white-space:nowrap}.small{font-size:.875rem}fieldset{border:0;padding:0;margin:0}legend{padding:0}.display-note{min-height:22px}
+@media(max-width:740px){main{padding:12px}.pair{grid-template-columns:1fr}.framebar{grid-template-columns:1fr}.framebar .row{gap:7px}.header h1{font-size:1.3rem}.display-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.drop{flex-wrap:wrap}.viewport{height:350px}.toolbar{padding:10px}.settings{gap:8px}.settings input{width:70px}}
+/* 共用四条行轨道；某一侧展开参数时，左右画布顶部仍保持对齐。 */
+@supports (grid-template-rows:subgrid){.side{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0}}
+</style>
+</head>
+<body><main>
+<nav aria-label="工具导航"><a href="index.html">返回工具导航</a></nav>
+<header class="header"><div><h1>Y16 / Y8 算法前后对比</h1><p class="muted">左右各放一组 RAW / BIN，联动查看同一帧的调整后效果。</p></div><span class="note">文件仅在本机处理 · 不上传</span></header>
+<div class="toolbar row">
+ <label>分辨率 <select id="preset"><option value="384x288">384 × 288</option><option value="640x512" selected>640 × 512</option><option value="1280x1024">1280 × 1024</option><option value="custom">自定义</option></select></label>
+ <label>宽 <input id="width" type="number" min="1" max="8192" value="640"></label><label>高 <input id="height" type="number" min="1" max="8192" value="512"></label><button id="applyGeometry" type="button">应用宽高</button>
+ <label><input id="linked" type="checkbox" checked>联动显示参数（使用 A 组）</label>
+</div>
+<p class="note display-note" id="displayNote">两边使用 A 组的黑白场、Gamma 和亮度；当前帧自动拉伸后，切帧不会重新拉伸。</p>
+<div class="toolbar framebar">
+ <div class="row"><button id="prev" type="button" disabled>上一帧</button><button id="play" type="button" disabled>播放</button><button id="next" type="button" disabled>下一帧</button><label>帧 <input id="frameNumber" type="number" min="1" value="1" disabled></label><span id="frameTotal">/ 0</span></div>
+ <input id="frameSlider" type="range" aria-label="对比帧滑条" min="1" max="1" value="1" disabled>
+ <label>帧率 <select id="fps"><option value="5">5 fps</option><option value="10" selected>10 fps</option><option value="20">20 fps</option><option value="50">50 fps</option></select></label>
+</div>
+<div class="toolbar row zoom" aria-label="联动缩放"><span>两窗缩放</span><button data-zoom="fit" aria-pressed="true">适应</button><button data-zoom="1" aria-pressed="false">1:1</button><button data-zoom="2" aria-pressed="false">2×</button><button data-zoom="4" aria-pressed="false">4×</button><button data-zoom="8" aria-pressed="false">8×</button><button data-zoom="16" aria-pressed="false">16×</button><button id="center" type="button">回到中心</button><span class="note">滚轮缩放，放大后拖动平移；两边始终看同一位置。</span></div>
+<div id="error" class="error" role="alert" hidden></div><p id="message" class="message" role="status">请选择两组同分辨率的文件。初始输入格式为 Y16 小端，可分别更改。</p>
+<div class="pair" id="pair"></div>
+<div id="pixelReadout">移动到图像上，查看同一坐标两边的原始值和显示灰度（坐标从 1 开始）。</div>
+<div class="row save-row"><span class="note">预览调整不会修改原文件。</span><button id="savePair" type="button" disabled>保存当前左右对比 PNG</button></div>
+<details class="help"><summary>文件顺序、帧对齐与显示参数说明</summary><ul>
+<li>每组可选一个连续多帧文件，或多张单帧 / 多帧文件；按文件名数字顺序排列。两组按各自的顺序和起始帧配对，不按文件名自动匹配。</li>
+<li>帧号从 1 开始。默认 A 第 1 帧与 B 第 1 帧对比；如 B 少了启动帧，可修改 A / B 的「起始帧」手动对齐。不自动做时间或空间配准。</li>
+<li>两组帧数不同时，仅播放共同可配对的部分；每个文件末尾不足一帧的字节忽略，不跨文件拼接。文件头字节数对该组的每个文件生效。</li>
+<li>初次加载后以 A 的首个对比帧做 1%～99% 拉伸，并默认共用 A 的显示参数。需要分别调整时取消联动。独立自动拉伸可能掩盖真实亮度变化；不同位宽也不代表同一物理量。</li>
+<li>输出灰度 = clamp(round(255 × clamp((原始值 − 黑场)/(白场 − 黑场), 0, 1)^(1/Gamma) + 亮度), 0, 255)。输入按逐行顺序、无符号整数读取。</li>
+<li>只按需读取当前一帧，连续大文件不整包加载。播放帧率是目标上限，读取较慢时会降速而不跳帧。此工具用于目视对比；定量噪声对比请使用「图像噪声分析」。</li>
+</ul></details>
+<script id="pixel-core">
+/* 纯整数读帧与显示映射；不对输入数据做算法预处理。 */
+const RawCore = (() => {
+  function geometry(width,height) {
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>8192||height>8192||width*height>16777216) throw new Error('请输入有效的宽、高（正整数，合计不超过16777216像素）。');
+    return width*height;
+  }
+  function inferFormat(files,pixels,header=0) {
+    const names=files.map(f=>f.name.toLowerCase());
+    const has8=names.some(n=>/(?:^|[^a-z0-9])(?:y8|uint8|u8)(?:[^a-z0-9]|$)/.test(n));
+    const has16=names.some(n=>/(?:^|[^a-z0-9])(?:y16|x16|uint16|u16)(?:[^a-z0-9]|$)/.test(n));
+    if(has8&&has16) throw new Error('同时选中了Y8和Y16文件，请分开加载。');
+    if(has8) return {format:'u8',reason:'根据文件名判断Y8，可手动更改'};
+    if(has16) return {format:'u16le',reason:'根据文件名判断Y16小端，可手动更改'};
+    const votes=files.map(f=>{const n=f.size-header;if(n===pixels||n===pixels*50)return 1;if(n===pixels*2||n===pixels*100)return 2;return 0;}).filter(Boolean);
+    if(votes.includes(1)&&votes.includes(2))throw new Error('文件大小对应的位宽不一致，请分开加载或手动指定输入格式。');
+    if(votes.length)return {format:votes[0]===1?'u8':'u16le',reason:'按单帧或连续50帧的文件大小推测，可手动更改'};
+    const fit8=files.every(f=>(f.size-header)>0&&(f.size-header)%pixels===0);
+    const fit16=files.every(f=>(f.size-header)>0&&(f.size-header)%(pixels*2)===0);
+    if(fit8&&!fit16)return {format:'u8',reason:'按完整帧大小推测Y8，可手动更改'};
+    throw new Error('无法唯一判断Y8/Y16。请在“输入格式”中手动选择位宽和字节序，再点“应用格式”。');
+  }
+  function plan(files,pixels,format,header=0) {
+    if(!Number.isSafeInteger(header)||header<0)throw new Error('文件头字节数必须是非负整数。');
+    if(!['u8','u16le','u16be'].includes(format))throw new Error('输入格式无效。');
+    const frameBytes=pixels*(format==='u8'?1:2);let total=0;const segments=[],trailing=[];
+    for(const f of files){const available=f.size-header;if(available<frameBytes)throw new Error(`文件“${f.name}”不足一帧：跳过文件头后${Math.max(0,available)}字节，需要${frameBytes}字节。请检查宽高和输入格式。`);const count=Math.floor(available/frameBytes);segments.push({file:f,first:total+1,count,header});total+=count;if(available%frameBytes)trailing.push({name:f.name,bytes:available%frameBytes});}
+    return {segments,total,frameBytes,trailing,format};
+  }
+  function locate(plan,frame) {
+    if(!Number.isInteger(frame)||frame<1||frame>plan.total)throw new Error(`帧号应为1～${plan.total}。`);
+    const s=plan.segments.find(s=>frame>=s.first&&frame<s.first+s.count);const local=frame-s.first+1;
+    return {file:s.file,offset:s.header+(local-1)*plan.frameBytes,local};
+  }
+  function decode(buffer,pixels,format) {
+    const expected=pixels*(format==='u8'?1:2);if(buffer.byteLength!==expected)throw new Error('读取到的帧字节数不完整。');
+    if(format==='u8')return new Uint8Array(buffer);
+    const out=new Uint16Array(pixels),v=new DataView(buffer);for(let i=0;i<pixels;i++)out[i]=v.getUint16(i*2,format==='u16le');return out;
+  }
+  function frameRange(plan,start,end) {
+    if(!plan||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start||end>plan.total)throw new Error(`请选择有效范围：1～${plan?plan.total:0}帧，起始帧不能大于结束帧。`);
+    const count=end-start+1,bytes=count*plan.frameBytes;
+    if(!Number.isSafeInteger(bytes))throw new Error('截取范围过大，请缩小范围。');
+    return {start,end,count,bytes};
+  }
+  function clipParts(plan,start,end) {
+    const range=frameRange(plan,start,end),parts=[];
+    for(const segment of plan.segments){
+      const first=Math.max(start,segment.first),last=Math.min(end,segment.first+segment.count-1);
+      if(first>last)continue;
+      const begin=segment.header+(first-segment.first)*plan.frameBytes;
+      parts.push(segment.file.slice(begin,begin+(last-first+1)*plan.frameBytes));
+    }
+    if(parts.reduce((sum,part)=>sum+part.size,0)!==range.bytes)throw new Error('截取数据长度不完整，请重新加载文件。');
+    return parts;
+  }
+  function stats(values,max) {
+    const hist=new Uint32Array(max+1);let sum=0,min=max,peak=0;
+    for(let i=0;i<values.length;i++){const x=values[i];hist[x]++;sum+=x;if(x<min)min=x;if(x>peak)peak=x;}
+    function percentile(p){const rank=Math.max(1,Math.ceil(values.length*p));let seen=0;for(let i=0;i<hist.length;i++){seen+=hist[i];if(seen>=rank)return i;}return max;}
+    return {min,max:peak,mean:sum/values.length,p01:percentile(.01),p99:percentile(.99)};
+  }
+  function stretchBounds(stats,max) {
+    let low=stats.p01,high=stats.p99;
+    if(high<=low){if(stats.max>stats.min){low=stats.min;high=stats.max;}else{low=Math.max(0,stats.min-1);high=Math.min(max,stats.max+1);}}
+    return {low,high};
+  }
+  function table(max,low,high,gamma,brightness) {
+    if(!Number.isFinite(low)||!Number.isFinite(high)||low<0||high>max||low>=high)throw new Error(`黑场值必须小于白场值，范围为0～${max}。`);
+    if(!Number.isFinite(gamma)||gamma<.1||gamma>5)throw new Error('Gamma范围为0.1～5。');
+    if(!Number.isFinite(brightness)||brightness< -128||brightness>128)throw new Error('亮度范围为-128～128。');
+    const lut=new Uint8Array(max+1);for(let i=0;i<=max;i++){const u=Math.max(0,Math.min(1,(i-low)/(high-low)));lut[i]=Math.max(0,Math.min(255,Math.round(255*Math.pow(u,1/gamma)+brightness)));}return lut;
+  }
+  return {geometry,inferFormat,plan,locate,decode,frameRange,clipParts,stats,stretchBounds,table};
+})();
+</script>
+<script id="view-core">
+/* 原始像素缓冲始终不缩放；以下只计算预览画布的位置和CSS尺寸。 */
+const ViewCore=(()=>{
+  const levels=['fit','1','2','4','8','16'];
+  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  function layout(w,h,vw,vh,mode,cx,cy){
+    const scale=mode==='fit'?Math.min(1,vw/w,vh/h):Number(mode);
+    if(!levels.includes(String(mode))||!Number.isFinite(scale)||scale<=0||vw<=0||vh<=0)throw new Error('无效的预览尺寸或倍率。');
+    const left=Math.round(mode==='fit'||w*scale<=vw?(vw-w*scale)/2:vw/2-(cx+.5)*scale);
+    const top=Math.round(mode==='fit'||h*scale<=vh?(vh-h*scale)/2:vh/2-(cy+.5)*scale);
+    return {scale,left,top,width:w*scale,height:h*scale};
+  }
+  function point(l,x,y){return {x:(x-l.left)/l.scale-.5,y:(y-l.top)/l.scale-.5};}
+  function anchor(l,x,y,newScale,vw,vh,w,h){const p=point(l,x,y);return {cx:clamp(p.x+(vw/2-x)/newScale,0,w-1),cy:clamp(p.y+(vh/2-y)/newScale,0,h-1)};}
+  function pan(cx,cy,dx,dy,scale,w,h){return {cx:clamp(cx-dx/scale,0,w-1),cy:clamp(cy-dy/scale,0,h-1)};}
+  function step(mode,direction){return levels[clamp(levels.indexOf(String(mode))+(direction>0?1:-1),0,levels.length-1)];}
+  return {levels,layout,point,anchor,pan,step,clamp};
+})();
+</script>
+
+<script id="compare-core">
+const CompareCore = (() => {
+  const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  function sorted(files) {
+    return [...files].sort((a,b) => collator.compare(a.name,b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+  function pairedCount(plans, starts) {
+    const available = plans.map((plan,i) => {
+      if (!plan) return null;
+      if (!Number.isSafeInteger(starts[i]) || starts[i] < 1 || starts[i] > plan.total) throw new Error('起始帧必须在本组有效帧范围内。');
+      return plan.total - starts[i] + 1;
+    }).filter(value => value !== null);
+    return available.length ? Math.min(...available) : 0;
+  }
+  return { sorted, pairedCount };
+})();
+</script>
+<script id="compare-ui">
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const labels = ['A · 算法前', 'B · 算法后'];
+  const sides = ['A', 'B'].map((id,i) => {
+    const panel = document.createElement('article');
+    panel.className = 'side';
+    panel.dataset.side = id;
+    panel.setAttribute('aria-labelledby', 'title' + id);
+    panel.innerHTML = '<div class="side-head"><h2 id="title'+id+'">'+labels[i]+'</h2><button type="button" data-clear>清空</button></div>'+
+      '<div class="side-body"><div class="drop"><div><strong>将本组 RAW / BIN 拖到这里</strong><p class="note">单帧、多帧或多个文件均可</p></div><button type="button" data-choose>选择文件</button><input class="input-file" type="file" multiple accept=".raw,.bin,.dat,.y8,.y16,.x16" aria-label="'+id+' 组文件"></div>'+
+      '<div class="row settings"><label>格式 <select data-format aria-label="'+id+' 组格式"><option value="u16le">Y16 小端 LE</option><option value="u16be">Y16 大端 BE</option><option value="u8">Y8</option></select></label>'+
+      '<label>文件头 <input data-header type="number" min="0" step="1" value="0" aria-label="'+id+' 组文件头字节"></label>'+
+      '<label>起始帧 <input data-start type="number" min="1" step="1" value="1" aria-label="'+id+' 组起始帧"></label></div>'+
+      '<p class="source-meta" data-source>未加载文件</p>'+
+      '<details class="display-settings"><summary>显示参数</summary><fieldset data-display><div class="display-controls">'+
+      [['low','黑场',0,65534,1,0],['high','白场',1,65535,1,65535],['gamma','Gamma',.1,5,.05,1],['brightness','亮度',-128,128,1,0]].map(([key,name,min,max,step,value])=>
+        '<label>'+name+'<input data-param="'+key+'" aria-label="'+id+' 组'+name+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>').join('')+
+      '</div><div class="row"><button type="button" data-auto>当前帧自动拉伸</button><button type="button" data-range>原始范围</button><button type="button" data-reset>重置</button></div></fieldset></details>'+
+      '<details class="note"><summary>本组文件加载顺序</summary><ol class="file-list"></ol></details></div>'+
+      '<div class="viewport"><canvas width="1" height="1" aria-label="'+id+' 组调整后预览" hidden></canvas><div class="placeholder">加载后显示调整后的预览</div><div class="marker" hidden></div></div>'+
+      '<div class="foot" aria-live="off"><div data-meta>尚无图像</div><div data-stats>—</div></div>';
+    $('pair').appendChild(panel);
+    const find = selector => panel.querySelector(selector);
+    return {id,panel,find,files:[],plan:null,values:null,mapped:null,stats:null,where:null,actual:0,
+      settings:{low:0,high:65535,gamma:1,brightness:0},auto:true,
+      canvas:find('canvas'),ctx:find('canvas').getContext('2d'),box:find('.viewport')};
+  });
+  const S = {width:640,height:512,total:0,frame:1,revision:0,busy:false,valid:false,playing:false,timer:null};
+  const V = {mode:'fit',cx:319.5,cy:255.5,point:null,drag:null};
+  const fields = ['low','high','gamma','brightness'];
+  const starts = () => sides.map(s => Number(s.find('[data-start]').value));
+  const effective = side => $('linked').checked ? sides[0].settings : side.settings;
+  function showError(error) {
+    $('error').hidden = !error;
+    $('error').textContent = error ? (error.message || String(error)) : '';
+  }
+  function stop() {
+    S.playing = false;
+    clearTimeout(S.timer);
+    $('play').textContent = '播放';
+  }
+  function controls() {
+    for (const id of ['prev','next','play','frameNumber','frameSlider']) $(id).disabled = !S.total;
+    $('prev').disabled = !S.total || S.frame <= 1;
+    $('next').disabled = !S.total || S.frame >= S.total;
+    $('play').disabled = S.total < 2;
+    for (const id of ['frameNumber','frameSlider']) { $(id).max = Math.max(1,S.total); $(id).value = S.frame; }
+    $('frameTotal').textContent = '/ ' + S.total;
+    $('savePair').disabled = S.busy || !S.valid || !sides.every(s => s.values);
+    for (const side of sides) {
+      side.find('[data-auto]').disabled = !side.values;
+      side.find('[data-display]').disabled = side.id === 'B' && $('linked').checked;
+      side.find('[data-clear]').disabled = !side.files.length;
+    }
+  }
+  function displayFields() {
+    for (const side of sides) for (const key of fields) side.find('[data-param="'+key+'"]').value = effective(side)[key];
+    $('displayNote').textContent = $('linked').checked
+      ? '两边使用 A 组的黑白场、Gamma 和亮度；切帧时保持显示范围，不会逐帧重新拉伸。'
+      : '两边独立调整。自动拉伸可能掩盖真实亮度差异；比较同量纲数据时建议勾选联动。';
+  }
+  function resetPixels() {
+    V.point = null;
+    for (const side of sides) {
+      side.values = side.mapped = side.stats = side.where = null;
+      side.canvas.hidden = true;
+      side.find('.placeholder').hidden = false;
+      side.find('.marker').hidden = true;
+      side.find('[data-meta]').textContent = '尚无图像';
+      side.find('[data-stats]').textContent = '—';
+      side.find('[data-source]').textContent = side.files.length ? '等待有效格式和帧范围' : '未加载文件';
+    }
+    S.valid = false;
+    $('pixelReadout').textContent = '移动到图像上，查看同一坐标两边的原始值和显示灰度（坐标从 1 开始）。';
+  }
+  function descriptions() {
+    const offsets = starts();
+    const loaded = sides.filter(s=>s.plan);
+    const notes = [];
+    if (loaded.length === 1) notes.push('只加载了一组；请添加另一组进行对比。');
+    if (loaded.length === 2) {
+      const remaining = sides.map((s,i)=>s.plan.total-offsets[i]+1);
+      notes.push('共同可配对 ' + S.total + ' 帧。对比帧 1 = A 第 ' + offsets[0] + ' 帧 / B 第 ' + offsets[1] + ' 帧。');
+      if (remaining[0] !== remaining[1]) notes.push('两组剩余帧数不同，超出的帧不参与对比。');
+      if (sides[0].plan.format !== sides[1].plan.format) notes.push('两组输入格式不同，请确认位宽、字节序与数据量纲。');
+    }
+    for (const side of loaded) {
+      const tail = side.plan.trailing.reduce((sum,t)=>sum+t.bytes,0);
+      side.find('[data-source]').textContent = side.files.length + ' 个文件 · ' + side.plan.total + ' 帧 · ' + S.width + ' × ' + S.height +
+        ' · ' + ({u8:'Y8',u16le:'Y16 LE',u16be:'Y16 BE'})[side.plan.format] +
+        (tail ? ' · 已忽略尾部 ' + tail + ' 字节' : '');
+      if (tail) notes.push(side.id + ' 组存在不足一帧的尾部数据，已忽略。');
+    }
+    $('message').textContent = notes.join(' ') || '请选择两组同分辨率的文件。';
+  }
+  async function rebuild() {
+    stop();
+    ++S.revision;
+    S.busy = false;
+    S.total = 0;
+    S.frame = 1;
+    for (const side of sides) side.plan = null;
+    resetPixels();
+    try {
+      const w = Number($('width').value), h = Number($('height').value);
+      const pixels = RawCore.geometry(w,h);
+      S.width = w; S.height = h;
+      const key = w+'x'+h;
+      $('preset').value = ['384x288','640x512','1280x1024'].includes(key) ? key : 'custom';
+      V.cx=(w-1)/2; V.cy=(h-1)/2;
+      const plans = sides.map(side => side.files.length
+        ? RawCore.plan(side.files,pixels,side.find('[data-format]').value,Number(side.find('[data-header]').value)) : null);
+      const total = CompareCore.pairedCount(plans,starts());
+      sides.forEach((side,i)=>{side.plan=plans[i];side.auto=true;});
+      S.total = total;
+      showError(null);
+      descriptions();
+      controls();
+      if(total) await loadFrame(1);
+    } catch (error) {
+      for (const side of sides) side.plan = null;
+      S.total = 0;
+      resetPixels();
+      showError(error);
+      controls();
+    }
+  }
+  function loadFiles(side, files) {
+    if (!files.length) return;
+    side.files = CompareCore.sorted(files);
+    side.find('[data-start]').value = 1;
+    const list = side.find('.file-list');
+    list.replaceChildren(...side.files.map(file => { const li = document.createElement('li'); li.textContent=file.name+' · '+file.size.toLocaleString('zh-CN')+' 字节';return li; }));
+    rebuild();
+  }
+  async function loadFrame(frame) {
+    if (!Number.isSafeInteger(frame) || frame < 1 || frame > S.total) {
+      stop(); showError('对比帧号必须在 1～'+S.total+' 之间。'); controls(); return false;
+    }
+    const ticket = ++S.revision;
+    const offsets = starts();
+    S.busy = true;
+    controls();
+    try {
+      const data = await Promise.all(sides.map(async (side,i) => {
+        if (!side.plan) return null;
+        const actual=offsets[i]+frame-1, where=RawCore.locate(side.plan,actual);
+        const bytes=await where.file.slice(where.offset,where.offset+side.plan.frameBytes).arrayBuffer();
+        const values=RawCore.decode(bytes,S.width*S.height,side.plan.format);
+        const max=side.plan.format==='u8'?255:65535;
+        return {values,actual,where,stats:RawCore.stats(values,max),max};
+      }));
+      if(ticket !== S.revision) return false;
+      sides.forEach((side,i)=>{
+        if(!data[i]) return;
+        Object.assign(side,data[i]);
+        if(side.auto) {
+          Object.assign(side.settings,RawCore.stretchBounds(side.stats,side.max));
+          side.auto=false;
+        }
+      });
+      S.frame=frame;
+      S.busy=false;
+      displayFields();
+      draw();
+      return true;
+    } catch(error) {
+      if(ticket !== S.revision) return false;
+      S.busy=false;
+      stop();
+      resetPixels();
+      showError(error);
+      return false;
+    } finally {
+      if(ticket===S.revision) controls();
+    }
+  }
+  function draw() {
+    try {
+      const luts = sides.map(side => {
+        if(!side.values) return null;
+        const p=effective(side);
+        // 共用同一 DN 映射；Y8 也允许使用 Y16 的黑白场，不按各自位宽归一化。
+        return RawCore.table(65535,p.low,p.high,p.gamma,p.brightness);
+      });
+      sides.forEach((side,i)=>{
+        if(!side.values) return;
+        side.canvas.width=S.width; side.canvas.height=S.height;
+        const image=side.ctx.createImageData(S.width,S.height);
+        side.mapped = new Uint8Array(side.values.length);
+        for(let j=0;j<side.values.length;j++) {
+          const value=luts[i][side.values[j]], k=4*j;
+          side.mapped[j]=value;
+          image.data[k]=image.data[k+1]=image.data[k+2]=value; image.data[k+3]=255;
+        }
+        side.ctx.putImageData(image,0,0);
+        side.canvas.hidden=false;
+        side.find('.placeholder').hidden=true;
+        const p=effective(side);
+        side.find('[data-meta]').textContent='源帧 '+side.actual+' / '+side.plan.total+' · '+side.where.file.name+' · 文件内第 '+side.where.local+' 帧';
+        side.find('[data-stats]').textContent='原值 min '+side.stats.min+' · max '+side.stats.max+' · 均值 '+side.stats.mean.toFixed(2)+
+          ' | 显示 '+p.low+'～'+p.high+' · γ '+p.gamma+' · 亮度 '+p.brightness;
+      });
+      S.valid=true;
+      showError(null);
+      layout();
+      readout();
+    } catch(error) {
+      S.valid=false;
+      for(const side of sides) { side.canvas.hidden=true;side.find('.placeholder').hidden=false;side.find('.marker').hidden=true;side.mapped=null; }
+      showError(error);
+    }
+    controls();
+  }
+  function geometry(side) {
+    return ViewCore.layout(S.width,S.height,side.box.clientWidth,side.box.clientHeight,V.mode,V.cx,V.cy);
+  }
+  function layout() {
+    for(const side of sides) {
+      // 窗口刚出现或切换布局时可能短暂为 0；等 ResizeObserver 再次通知。
+      if(!side.box.clientWidth || !side.box.clientHeight) continue;
+      const l=geometry(side);
+      Object.assign(side.canvas.style,{left:l.left+'px',top:l.top+'px',width:l.width+'px',height:l.height+'px'});
+      side.box.classList.toggle('zoomed',V.mode!=='fit');
+      const marker=side.find('.marker');
+      marker.hidden=!V.point||!side.values||!S.valid;
+      if(V.point) Object.assign(marker.style,{left:(l.left+(V.point.x+.5)*l.scale)+'px',top:(l.top+(V.point.y+.5)*l.scale)+'px'});
+    }
+    for(const b of document.querySelectorAll('[data-zoom]')) b.setAttribute('aria-pressed',String(b.dataset.zoom===V.mode));
+  }
+  function readout() {
+    if(!V.point || !S.valid) return;
+    const {x,y}=V.point, index=y*S.width+x;
+    const text=sides.map(s=>s.values ? s.id+' 原值 '+s.values[index]+' / 显示 '+s.mapped[index] : s.id+' 未加载');
+    $('pixelReadout').textContent='x='+ (x+1)+'，y='+(y+1)+' · '+text.join(' | ');
+  }
+  function chooseFrame(frame) { stop(); return loadFrame(frame); }
+  function schedule() {
+    clearTimeout(S.timer);
+    if(!S.playing) return;
+    S.timer=setTimeout(async()=>{
+      if(S.frame>=S.total) {stop();return;}
+      const ok=await loadFrame(S.frame+1);
+      if(!ok||S.frame>=S.total) stop(); else schedule();
+    },1000/Number($('fps').value));
+  }
+  async function togglePlay() {
+    if(S.playing) {stop();return;}
+    if(S.total<2) return;
+    if(S.frame>=S.total) await loadFrame(1);
+    if(!S.total||!S.valid) return;
+    S.playing=true; $('play').textContent='暂停';schedule();
+  }
+  function autoStretch(side) {
+    if(!side.stats) return;
+    Object.assign(side.settings,RawCore.stretchBounds(side.stats,side.max));
+    displayFields();draw();
+  }
+  for(const side of sides) {
+    const input=side.find('input[type=file]'), drop=side.find('.drop');
+    side.find('[data-choose]').addEventListener('click',()=>input.click());
+    input.addEventListener('change',()=>{loadFiles(side,[...input.files]);input.value='';});
+    for(const kind of ['dragenter','dragover']) drop.addEventListener(kind,e=>{e.preventDefault();drop.classList.add('over');});
+    drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('over');});
+    drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');loadFiles(side,[...e.dataTransfer.files]);});
+    for(const selector of ['[data-format]','[data-header]','[data-start]']) side.find(selector).addEventListener('change',rebuild);
+    side.find('[data-clear]').addEventListener('click',()=>{
+      side.files=[];side.find('.file-list').replaceChildren();side.find('[data-start]').value=1;rebuild();
+    });
+    for(const field of fields) side.find('[data-param="'+field+'"]').addEventListener('input',e=>{
+      side.settings[field]=Number(e.target.value);
+      if(e.target.value==='') side.settings[field]=NaN;
+      if($('linked').checked && side.id==='A') for(const name of fields) sides[1].find('[data-param="'+name+'"]').value=side.settings[name];
+      draw();
+    });
+    side.find('[data-auto]').addEventListener('click',()=>autoStretch(side));
+    side.find('[data-range]').addEventListener('click',()=>{
+      Object.assign(side.settings,{low:0,high:side.find('[data-format]').value==='u8'?255:65535});displayFields();draw();
+    });
+    side.find('[data-reset]').addEventListener('click',()=>{
+      Object.assign(side.settings,{gamma:1,brightness:0});autoStretch(side);if(!side.values){displayFields();draw();}
+    });
+    side.box.addEventListener('pointerdown',e=>{
+      if(e.button!==0||!side.values||V.mode==='fit') return;
+      V.drag={side,id:e.pointerId,x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy,scale:geometry(side).scale};
+      side.box.setPointerCapture(e.pointerId);side.box.classList.add('dragging');e.preventDefault();
+    });
+    side.box.addEventListener('pointermove',e=>{
+      if(V.drag&&V.drag.side===side) {
+        const p=ViewCore.pan(V.drag.cx,V.drag.cy,e.clientX-V.drag.x,e.clientY-V.drag.y,V.drag.scale,S.width,S.height);
+        V.cx=p.cx;V.cy=p.cy;
+      }
+      const box=side.box.getBoundingClientRect(), l=geometry(side);
+      const x=Math.floor((e.clientX-box.left-l.left)/l.scale),y=Math.floor((e.clientY-box.top-l.top)/l.scale);
+      V.point=x>=0&&x<S.width&&y>=0&&y<S.height ? {x,y} : null;
+      layout();readout();
+    });
+    const finish=e=>{
+      if(!V.drag||V.drag.side!==side||V.drag.id!==e.pointerId) return;
+      V.drag=null;side.box.classList.remove('dragging');
+      if(side.box.hasPointerCapture(e.pointerId))side.box.releasePointerCapture(e.pointerId);
+    };
+    for(const kind of ['pointerup','pointercancel','lostpointercapture']) side.box.addEventListener(kind,finish);
+    side.box.addEventListener('pointerleave',()=>{if(!V.drag){V.point=null;layout();}});
+    side.box.addEventListener('wheel',e=>{
+      if(!side.values) return;
+      e.preventDefault();
+      const mode=ViewCore.step(V.mode,e.deltaY<0?1:-1);
+      if(mode===V.mode)return;
+      const rect=side.box.getBoundingClientRect(),l=geometry(side);
+      if(mode!=='fit') Object.assign(V,ViewCore.anchor(l,e.clientX-rect.left,e.clientY-rect.top,Number(mode),side.box.clientWidth,side.box.clientHeight,S.width,S.height));
+      V.mode=mode;layout();
+    },{passive:false});
+  }
+  $('linked').addEventListener('change',()=>{displayFields();draw();});
+  $('preset').addEventListener('change',()=>{
+    if($('preset').value==='custom') return;
+    const [w,h]=$('preset').value.split('x');
+    $('width').value=w;$('height').value=h;rebuild();
+  });
+  $('applyGeometry').addEventListener('click',rebuild);
+  for(const id of ['width','height']) $(id).addEventListener('change',rebuild);
+  $('frameNumber').addEventListener('change',()=>chooseFrame(Number($('frameNumber').value)));
+  $('frameNumber').addEventListener('keydown',e=>{if(e.key==='Enter')chooseFrame(Number($('frameNumber').value));});
+  $('frameSlider').addEventListener('input',()=>chooseFrame(Number($('frameSlider').value)));
+  $('prev').addEventListener('click',()=>chooseFrame(S.frame-1));
+  $('next').addEventListener('click',()=>chooseFrame(S.frame+1));
+  $('play').addEventListener('click',togglePlay);
+  $('fps').addEventListener('change',schedule);
+  for(const b of document.querySelectorAll('[data-zoom]')) b.addEventListener('click',()=>{V.mode=b.dataset.zoom;layout();});
+  $('center').addEventListener('click',()=>{V.cx=(S.width-1)/2;V.cy=(S.height-1)/2;layout();});
+  document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();});
+  document.addEventListener('drop',e=>{if(e.dataTransfer.files.length)e.preventDefault();});
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest('input,select,textarea,button,summary,a')||e.ctrlKey||e.altKey||e.metaKey||!S.total)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault();chooseFrame(Math.max(1,Math.min(S.total,S.frame+(e.key==='ArrowLeft'?-1:1))));}
+    if(e.key===' ') {e.preventDefault();togglePlay();}
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  $('savePair').addEventListener('click',()=>{
+    if(S.busy||!S.valid||!sides.every(s=>s.values))return;
+    stop();
+    const output=document.createElement('canvas');
+    output.width=S.width*2;output.height=S.height+40;
+    const ctx=output.getContext('2d');
+    ctx.fillStyle='#111720';ctx.fillRect(0,0,output.width,output.height);ctx.font='16px sans-serif';ctx.fillStyle='#ffffff';
+    sides.forEach((side,i)=>{ctx.fillText(labels[i]+' · 源帧 '+side.actual,i*S.width+8,26);ctx.drawImage(side.canvas,i*S.width,40);});
+    const filename='compare-A'+sides[0].actual+'-B'+sides[1].actual+'.png';
+    output.toBlob(blob=>{
+      if(!blob){showError('PNG 导出失败，请尝试缩小图像尺寸。');return;}
+      const url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download=filename;a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    },'image/png');
+  });
+  const observer=new ResizeObserver(layout);
+  sides.forEach(side=>observer.observe(side.box));
+  displayFields();controls();layout();
+})();
+</script>
+</main></body></html>
