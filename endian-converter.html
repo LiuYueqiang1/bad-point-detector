@@ -1,380 +1,294 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>16位RAW大小端转换工具</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#165DFF',
-                        secondary: '#36CFC9',
-                        accent: '#FF7D00',
-                        dark: '#1D2129',
-                        light: '#F2F3F5'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif']
-                    }
-                }
-            }
-        };
-    </script>
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .panel {
-                @apply bg-white rounded-xl shadow-md p-5;
-            }
-            .btn-primary {
-                @apply bg-primary hover:bg-primary/90 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-5 py-3 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2;
-            }
-            .btn-secondary {
-                @apply bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg transition-all duration-200;
-            }
-            .option-btn {
-                @apply border border-gray-300 bg-white hover:bg-blue-50 hover:border-primary px-3 py-2 rounded-lg text-sm transition-all;
-            }
-            .option-active {
-                @apply bg-primary text-white border-primary hover:bg-primary hover:text-white;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16位RAW大小端转换工具</title>
+<style>
+:root{font:16px/1.6 system-ui,"Segoe UI","Microsoft YaHei",sans-serif;color:#1d293b;background:#f5f7fa;--blue:#165dce;--line:#dce3ed;--muted:#526176}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:1120px;margin:auto;padding:28px 20px}a{color:var(--blue)}h1{font-size:clamp(1.55rem,4vw,2.3rem);margin:18px 0 6px}header{margin-bottom:24px}p{margin:6px 0}h2{font-size:1.1rem;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line)}button,input,select{font:inherit;color:inherit}button,select,input[type=number]{border:1px solid #aebdce;background:white;padding:8px 12px;border-radius:7px;min-height:42px}button{cursor:pointer}button:hover:enabled{border-color:var(--blue);background:#f0f6ff}button:disabled,select:disabled,input:disabled{opacity:.5;cursor:default}.primary{color:white;background:var(--blue);border-color:var(--blue);font-weight:650}.primary:hover:enabled{background:#124fae;color:white}.option-active{background:#165dce!important;color:white;border-color:#165dce}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;align-items:start}.stack{display:grid;gap:20px;min-width:0}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px}.muted,.note{color:var(--muted)}.note{font-size:.875rem}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}.directions{grid-template-columns:repeat(2,minmax(0,1fr))}.drop{display:block;position:relative;padding:26px 18px;text-align:center;border:2px dashed #acbbcd;border-radius:10px;cursor:pointer;background:#fafcff}.drop.over{border-color:var(--blue);background:#eaf3ff}.drop strong{display:block}.drop:focus-within{outline:3px solid var(--blue);outline-offset:3px}.file-input{position:absolute;width:1px;height:1px;opacity:0}.file-info{padding:12px;background:#f4f7fb;border-radius:7px;margin-top:12px;overflow-wrap:anywhere}.field{margin-top:20px}.range-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.range-row label{color:var(--muted);font-size:.875rem}.range-row input{width:100%;display:block;margin-top:5px}.message{padding:12px;border:1px solid #bed5f4;border-radius:7px;background:#eef5ff;color:#224b7d;margin-bottom:14px;overflow-wrap:anywhere}.message.success{color:#175936;background:#eef9f1;border-color:#b0d7bd}.message.error{color:#a12e23;background:#fff0ed;border-color:#e8bbb3}.actions button:first-child{flex:1}fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0}code{display:block;background:#1b2638;color:#9ee7b7;white-space:normal;word-break:break-all;overflow-wrap:anywhere;border-radius:7px;padding:12px;font:.875rem/1.65 ui-monospace,Consolas,monospace;min-height:60px}#outputPreview{color:#a4e4f4}#progressArea{margin-top:12px}progress{width:100%;height:12px;accent-color:var(--blue)}.scope{margin:10px 0 16px}.help-list{padding-left:20px;margin:0}.help-list li{margin:10px 0}.preview-label{margin:12px 0 5px;color:var(--muted);font-size:.875rem}#frameSummary{overflow-wrap:anywhere}label.checkbox{display:flex;gap:8px;align-items:center}input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue)}:focus-visible{outline:3px solid #4382d9;outline-offset:3px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}main{padding:18px 12px}.panel{padding:16px}}
+@media(max-width:390px){.options{grid-template-columns:1fr}.directions{grid-template-columns:1fr}.actions{flex-direction:column;align-items:stretch}select{max-width:100%}}
+code{word-break:normal;overflow-wrap:normal}
+</style>
 </head>
-<body class="bg-gray-50 min-h-screen font-sans text-dark">
-    <div class="container mx-auto max-w-5xl px-4 py-8">
-        <a href="index.html" class="inline-flex items-center gap-2 text-primary hover:underline mb-5">
-            <i class="fa fa-arrow-left"></i>
-            返回工具导航
-        </a>
-
-        <header class="mb-7">
-            <h1 class="text-[clamp(1.6rem,4vw,2.6rem)] font-bold flex items-center gap-3">
-                <i class="fa fa-exchange text-primary"></i>
-                16位RAW大小端转换工具
-            </h1>
-            <p class="text-gray-500 mt-2">逐像素交换高低字节，支持大端与小端双向转换；文件只在当前浏览器中处理。</p>
-        </header>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-6">
-                <section class="panel">
-                    <h2 class="text-lg font-semibold border-b pb-3 mb-4">1. 选择16位RAW文件</h2>
-                    <label id="dropZone" class="block border-2 border-dashed border-gray-300 hover:border-primary rounded-xl p-8 text-center cursor-pointer transition-colors">
-                        <i class="fa fa-cloud-upload text-4xl text-primary mb-3"></i>
-                        <span class="block font-medium">点击选择或拖入RAW文件</span>
-                        <span class="block text-sm text-gray-400 mt-1">支持 .raw、.bin、.dat、.y16</span>
-                        <input id="fileInput" type="file" accept=".raw,.bin,.dat,.y16,application/octet-stream" class="hidden">
-                    </label>
-                    <div id="fileInfo" class="hidden mt-4 rounded-lg bg-light border border-gray-200 p-4 text-sm">
-                        <div class="flex items-center gap-2">
-                            <i class="fa fa-file-o text-primary"></i>
-                            <span id="fileName" class="font-medium break-all"></span>
-                        </div>
-                        <p class="text-gray-500 mt-1">文件大小：<span id="fileSize"></span></p>
-                    </div>
-                </section>
-
-                <section class="panel">
-                    <h2 class="text-lg font-semibold border-b pb-3 mb-4">2. 设置转换参数</h2>
-
-                    <div class="mb-5">
-                        <label class="block text-sm font-medium mb-2">图像分辨率</label>
-                        <div id="resolutionOptions" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <button type="button" class="option-btn" data-width="384" data-height="288">384 × 288</button>
-                            <button type="button" class="option-btn option-active" data-width="640" data-height="512">640 × 512</button>
-                            <button type="button" class="option-btn" data-width="1280" data-height="1024">1280 × 1024</button>
-                        </div>
-                        <p id="expectedSize" class="text-xs text-gray-500 mt-2"></p>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium mb-2">转换方向</label>
-                        <div id="directionOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button type="button" class="option-btn option-active" data-direction="BE_to_LE">
-                                大端 <i class="fa fa-long-arrow-right mx-2"></i> 小端
-                            </button>
-                            <button type="button" class="option-btn" data-direction="LE_to_BE">
-                                小端 <i class="fa fa-long-arrow-right mx-2"></i> 大端
-                            </button>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-2">两个方向都执行相同的高低字节交换；方向用于明确输入格式和输出文件名。</p>
-                    </div>
-                </section>
-
-                <section class="panel">
-                    <h2 class="text-lg font-semibold border-b pb-3 mb-4">3. 转换并下载</h2>
-                    <div id="validationMessage" class="rounded-lg bg-blue-50 border border-blue-200 text-blue-700 p-3 text-sm mb-4">
-                        请先选择文件。工具会按分辨率校验文件大小。
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-3">
-                        <button id="convertButton" class="btn-primary flex-1" disabled>
-                            <i class="fa fa-refresh"></i>
-                            转换并下载
-                        </button>
-                        <button id="resetButton" class="btn-secondary">
-                            <i class="fa fa-undo mr-1"></i>
-                            重新选择
-                        </button>
-                    </div>
-                </section>
-            </div>
-
-            <aside class="space-y-6">
-                <section class="panel">
-                    <h2 class="text-lg font-semibold border-b pb-3 mb-4">格式说明</h2>
-                    <ul class="text-sm text-gray-600 space-y-3">
-                        <li class="flex gap-2">
-                            <i class="fa fa-check-circle text-green-500 mt-0.5"></i>
-                            <span>每个像素固定为16位，即2字节。</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <i class="fa fa-check-circle text-green-500 mt-0.5"></i>
-                            <span>仅交换每个像素的两个字节，不改变像素排列。</span>
-                        </li>
-                        <li class="flex gap-2">
-                            <i class="fa fa-check-circle text-green-500 mt-0.5"></i>
-                            <span>有符号与无符号16位数据均可转换。</span>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="panel">
-                    <h2 class="text-lg font-semibold border-b pb-3 mb-4">字节预览</h2>
-                    <div class="space-y-4 text-sm">
-                        <div>
-                            <p class="text-gray-500 mb-1">转换前（前16字节）</p>
-                            <code id="inputPreview" class="block bg-dark text-green-300 rounded-lg p-3 min-h-[3rem] break-words">--</code>
-                        </div>
-                        <div>
-                            <p class="text-gray-500 mb-1">转换后（前16字节）</p>
-                            <code id="outputPreview" class="block bg-dark text-cyan-300 rounded-lg p-3 min-h-[3rem] break-words">--</code>
-                        </div>
-                    </div>
-                </section>
-            </aside>
-        </div>
-
-        <footer class="mt-8 text-center text-gray-500 text-sm py-4 border-t">
-            <p>16位RAW大小端转换工具 &copy; 2026</p>
-        </footer>
-    </div>
-
-    <script>
-        const RESOLUTIONS = [
-            { width: 384, height: 288 },
-            { width: 640, height: 512 },
-            { width: 1280, height: 1024 }
-        ];
-
-        let selectedFile = null;
-        let selectedWidth = 640;
-        let selectedHeight = 512;
-        let selectedDirection = 'BE_to_LE';
-        let inputBuffer = null;
-
-        const fileInput = document.getElementById('fileInput');
-        const dropZone = document.getElementById('dropZone');
-        const fileInfo = document.getElementById('fileInfo');
-        const fileName = document.getElementById('fileName');
-        const fileSize = document.getElementById('fileSize');
-        const expectedSize = document.getElementById('expectedSize');
-        const validationMessage = document.getElementById('validationMessage');
-        const convertButton = document.getElementById('convertButton');
-        const resetButton = document.getElementById('resetButton');
-        const inputPreview = document.getElementById('inputPreview');
-        const outputPreview = document.getElementById('outputPreview');
-        const resolutionButtons = [...document.querySelectorAll('#resolutionOptions button')];
-        const directionButtons = [...document.querySelectorAll('#directionOptions button')];
-
-        function getExpectedBytes() {
-            return selectedWidth * selectedHeight * 2;
+<body><main>
+<nav aria-label="工具导航"><a href="index.html">返回工具导航</a></nav>
+<header><h1>16位RAW大小端转换工具</h1><p class="muted">单帧或任意数量连续帧，大端 / 小端双向转换。只交换每个像素的两个字节，文件不上传。</p></header>
+<div class="layout"><div class="stack">
+<section class="panel"><h2>选择16位文件</h2>
+<label id="dropZone" class="drop"><strong>点击选择或拖入 RAW / BIN 文件</strong><span class="note">支持 .raw、.bin、.dat、.y16，单个文件可包含任意数量的完整帧</span><input id="fileInput" class="file-input" type="file" accept=".raw,.bin,.dat,.y16,application/octet-stream" aria-label="选择16位文件"></label>
+<div id="fileInfo" class="file-info" hidden><strong id="fileName"></strong><p class="note">文件大小：<span id="fileSize"></span></p></div>
+</section>
+<section class="panel"><h2>设置转换参数</h2>
+<fieldset id="parameterFields">
+<div><span>图像分辨率</span><div id="resolutionOptions" class="options" role="group" aria-label="图像分辨率">
+<button type="button" data-width="384" data-height="288" aria-pressed="false">384 × 288</button>
+<button type="button" data-width="640" data-height="512" class="option-active" aria-pressed="true">640 × 512</button>
+<button type="button" data-width="1280" data-height="1024" aria-pressed="false">1280 × 1024</button>
+</div><p id="expectedSize" class="note"></p><p id="resolutionHint" class="note"></p></div>
+<div class="field"><span>转换方向</span><div id="directionOptions" class="options directions" role="group" aria-label="转换方向">
+<button type="button" data-direction="BE_to_LE" class="option-active" aria-pressed="true">大端转小端</button>
+<button type="button" data-direction="LE_to_BE" aria-pressed="false">小端转大端</button></div>
+<p class="note">两个方向均交换相邻字节，方向用于标记输出文件名。</p></div>
+<div class="field"><label class="checkbox"><input id="allFrames" type="checkbox" checked>转换全部帧</label>
+<div class="range-row"><label for="startFrame">起始帧<input id="startFrame" type="number" min="1" step="1" value="1" disabled></label><label for="endFrame">结束帧<input id="endFrame" type="number" min="1" step="1" value="1" disabled></label></div>
+<p id="frameSummary" class="note" aria-live="polite">加载文件后显示帧数。</p><p class="note">取消勾选可指定任意连续帧段，包含起止帧。例如第20～80帧，共61帧；起止相同可只转换一帧。</p></div>
+<div class="field"><label for="saveMode">保存方式</label><p><select id="saveMode"><option value="auto">自动（大文件优先直接保存）</option><option value="download">普通下载</option><option id="directOption" value="direct">直接保存到磁盘</option></select></p><p id="saveHint" class="note"></p></div>
+</fieldset></section>
+<section class="panel"><h2>转换并下载</h2>
+<div id="validationMessage" class="message" role="status" aria-live="polite">请先选择文件。</div>
+<div class="row actions"><button id="convertButton" type="button" class="primary" disabled>转换并下载</button><button id="cancelButton" type="button" hidden>取消转换</button><button id="resetButton" type="button">重新选择</button></div>
+<div id="progressArea" hidden><progress id="progress" max="100" value="0" aria-label="转换进度"></progress><p id="progressText" class="note"></p></div>
+</section></div>
+<aside class="stack"><section class="panel"><h2>格式说明</h2><ul class="help-list note">
+<li>每个像素为16位（2字节），有符号、无符号均可；不会改变像素值、帧顺序或像素排列。</li>
+<li>输入为无文件头的紧密排列数据。文件大小必须是单帧字节数的整数倍；不完整帧会报错，不会自动删除尾部。</li>
+<li>仅从文件大小无法总是确定分辨率。例如1280×1024的一帧与640×512的四帧大小相同。遇到多种可能时，请点击正确分辨率确认。</li>
+<li>转换分块进行，支持进度和取消。普通下载需暂存输出，超过256 MiB时请用 Edge / Chrome 的直接保存方式，或缩小帧段。</li>
+<li>取消直接保存会中止未完成的写入。不要将输出覆盖正在读取的源文件。</li>
+</ul></section>
+<section class="panel"><h2>所选帧段字节预览</h2><p class="note">仅预览所选起始帧的前16字节。</p><p class="preview-label">转换前</p><code id="inputPreview">--</code><p class="preview-label">转换后</p><code id="outputPreview">--</code></section></aside></div>
+<script id="endian-core">
+const EndianCore = (() => {
+    const resolutions = [{width:384,height:288},{width:640,height:512},{width:1280,height:1024}];
+    function frameBytes(width,height) {
+        if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width<1 || height<1 ||
+            !Number.isSafeInteger(width*height*2)) throw new Error('无效的图像分辨率。');
+        return width*height*2;
+    }
+    function plan(size,width,height,start=1,end=null) {
+        const perFrame=frameBytes(width,height);
+        if (!Number.isSafeInteger(size) || size<=0) throw new Error('文件为空或大小无效。');
+        if (size%2) throw new Error('16位数据的字节数必须为偶数，请检查是否有文件头或缺失字节。');
+        if (size%perFrame) throw new Error('文件不是完整帧：当前 '+size.toLocaleString('zh-CN')+' 字节，单帧需要 '+
+            perFrame.toLocaleString('zh-CN')+' 字节，余 '+(size%perFrame).toLocaleString('zh-CN')+' 字节。请检查分辨率和文件头。');
+        const total=size/perFrame;
+        if (end===null) end=total;
+        if (!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start||end>total)
+            throw new Error('帧范围应在1～'+total+'之间，且起始帧不能大于结束帧。');
+        return {frameBytes:perFrame,total,start,end,frames:end-start+1,offset:(start-1)*perFrame,bytes:(end-start+1)*perFrame};
+    }
+    function candidates(size) {
+        return resolutions.filter(r=>Number.isSafeInteger(size)&&size>0&&size%frameBytes(r.width,r.height)===0);
+    }
+    function swapEndian16(buffer) {
+        if (buffer.byteLength%2) throw new Error('16位数据的字节数必须为偶数。');
+        const source=new Uint8Array(buffer), result=new Uint8Array(source.length);
+        for(let i=0;i<source.length;i+=2){result[i]=source[i+1];result[i+1]=source[i];}
+        return result;
+    }
+    function abortError() { const error=new Error('已取消转换。');error.name='AbortError';return error; }
+    async function* chunks(file,p,{chunkBytes=8*1024*1024,cancelled=()=>false}={}) {
+        if (!Number.isSafeInteger(chunkBytes)||chunkBytes<2||chunkBytes%2) throw new Error('转换块必须为正偶数字节。');
+        if (!p || p.total*p.frameBytes!==file.size || p.offset<0 || p.offset+p.bytes>file.size ||
+            p.bytes<=0 || p.bytes%2 || p.offset%2) throw new Error('文件或所选帧段发生变化，请重新加载。');
+        for(let done=0;done<p.bytes;) {
+            if(cancelled()) throw abortError();
+            const length=Math.min(chunkBytes,p.bytes-done);
+            const buffer=await file.slice(p.offset+done,p.offset+done+length).arrayBuffer();
+            if(cancelled()) throw abortError();
+            if(buffer.byteLength!==length) throw new Error('文件读取不完整，转换已停止。');
+            const bytes=swapEndian16(buffer);done+=length;
+            yield {bytes,done};
         }
-
-        function formatBytes(bytes) {
-            if (bytes < 1024) return `${bytes} B`;
-            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    function outputName(fileName,direction,width,height,p) {
+        const base=fileName.replace(/\.[^.]+$/,'')||'converted';
+        const range=p.start===1&&p.end===p.total ? (p.total>1?'_'+p.frames+'frames':'') : '_frames'+p.start+'-'+p.end;
+        return base+'_'+direction+'_'+width+'x'+height+range+'.raw';
+    }
+    return {resolutions,frameBytes,plan,candidates,swapEndian16,chunks,outputName,abortError};
+})();
+</script>
+<script id="endian-ui">
+(() => {
+    'use strict';
+    const $=id=>document.getElementById(id);
+    const resolutionButtons=[...document.querySelectorAll('#resolutionOptions button')];
+    const directionButtons=[...document.querySelectorAll('#directionOptions button')];
+    const blobLimit=256*1024*1024;
+    const supportsDirect=window.isSecureContext && typeof window.showSaveFilePicker==='function';
+    let selectedFile=null, width=640, height=512, direction='BE_to_LE';
+    let needsConfirmation=false, previewTicket=0, active=null;
+    const formatBytes=bytes=>bytes>=1024**3?(bytes/1024**3).toFixed(2)+' GiB':bytes>=1024**2?(bytes/1024**2).toFixed(2)+' MiB':bytes>=1024?(bytes/1024).toFixed(2)+' KiB':bytes+' B';
+    const hex=bytes=>Array.from(bytes).map(v=>v.toString(16).padStart(2,'0').toUpperCase()).join(' ')||'--';
+    function message(type,text) {$('validationMessage').className='message '+type;$('validationMessage').textContent=text;}
+    function activeButtons(buttons,test) {
+        for(const button of buttons){const chosen=test(button);button.classList.toggle('option-active',chosen);button.setAttribute('aria-pressed',String(chosen));}
+    }
+    function updateControls() {
+        $('parameterFields').disabled=!!active;
+        $('fileInput').disabled=!!active;
+        $('resetButton').disabled=!!active;
+        $('cancelButton').hidden=!active;
+        $('cancelButton').disabled=!!active?.cancelled || !!active?.finishing;
+        const rangeDisabled=!!active || !selectedFile || $('allFrames').checked;
+        $('startFrame').disabled=$('endFrame').disabled=rangeDisabled;
+    }
+    function currentPlan() {
+        if(!selectedFile) return null;
+        return EndianCore.plan(selectedFile.size,width,height,$('allFrames').checked?1:Number($('startFrame').value),
+            $('allFrames').checked?null:Number($('endFrame').value));
+    }
+    async function preview(p) {
+        const ticket=++previewTicket, file=selectedFile;
+        $('inputPreview').textContent=$('outputPreview').textContent='--';
+        if(!p||!file) return;
+        try {
+            const buffer=await file.slice(p.offset,p.offset+Math.min(16,p.bytes)).arrayBuffer();
+            if(ticket!==previewTicket || file!==selectedFile) return;
+            if(!buffer.byteLength||buffer.byteLength%2) throw new Error('读取到的预览字节不完整。');
+            $('inputPreview').textContent=hex(new Uint8Array(buffer));
+            $('outputPreview').textContent=hex(EndianCore.swapEndian16(buffer));
+        } catch(error) {
+            if(ticket!==previewTicket) return;
+            message('error','无法读取文件：'+error.message);$('convertButton').disabled=true;
         }
-
-        function bytesToHex(bytes, limit = 16) {
-            return [...bytes.slice(0, limit)]
-                .map(value => value.toString(16).padStart(2, '0').toUpperCase())
-                .join(' ') || '--';
-        }
-
-        function swapEndian16(buffer) {
-            if (buffer.byteLength % 2 !== 0) {
-                throw new Error('16位数据的文件字节数必须为偶数。');
+    }
+    function validate(resetRange=false) {
+        $('convertButton').disabled=true;
+        if(!active){$('progressArea').hidden=true;$('progress').value=0;}
+        const mode=$('saveMode').value;
+        $('saveHint').textContent=!supportsDirect
+            ? '当前浏览器仅支持普通下载（所选输出不超过256 MiB）；大文件请用最新版 Edge / Chrome 直接保存。'
+            : mode==='download' ? '普通下载需暂存输出，所选帧段不超过256 MiB；更大时请切换到直接保存。'
+            : mode==='direct' ? '选择输出位置后分块写入磁盘，不暂存完整输出；支持中途取消。'
+            : '普通下载最大256 MiB；更大的文件自动弹出保存位置，分块直接写入磁盘。';
+        $('expectedSize').textContent='单帧 '+EndianCore.frameBytes(width,height).toLocaleString('zh-CN')+' 字节；支持1帧或任意数量的完整连续帧。';
+        try {
+            if(!selectedFile) {
+                message('','请先选择文件。');$('frameSummary').textContent='加载文件后显示帧数。';preview(null);return null;
             }
-
-            const source = new Uint8Array(buffer);
-            const result = new Uint8Array(source.length);
-            for (let index = 0; index < source.length; index += 2) {
-                result[index] = source[index + 1];
-                result[index + 1] = source[index];
+            const full=EndianCore.plan(selectedFile.size,width,height);
+            $('startFrame').max=$('endFrame').max=full.total;
+            if(resetRange||$('allFrames').checked){$('startFrame').value=1;$('endFrame').value=full.total;}
+            const p=currentPlan();
+            $('frameSummary').textContent='共 '+p.total.toLocaleString('zh-CN')+' 帧；所选第 '+p.start+'～'+p.end+' 帧，共 '+
+                p.frames.toLocaleString('zh-CN')+' 帧，输出 '+formatBytes(p.bytes)+'（'+p.bytes.toLocaleString('zh-CN')+' 字节）。';
+            if(needsConfirmation) {
+                message('','文件大小对应多种可能分辨率。请点击上方正确的分辨率确认。');preview(null);return null;
             }
-            return result;
+            if($('saveMode').value==='direct'&&!supportsDirect) throw new Error('当前浏览器不支持直接保存，请用普通下载或最新版 Edge / Chrome。');
+            if(p.bytes>blobLimit && ($('saveMode').value==='download'||!supportsDirect))
+                throw new Error('所选帧段超过256 MiB，请改用直接保存到磁盘，或缩小帧范围。');
+            $('convertButton').disabled=!!active;
+            message('success','校验通过：'+width+'×'+height+'，将转换 '+p.frames.toLocaleString('zh-CN')+' 帧。原文件保持不变。');
+            preview(p);return p;
+        } catch(error) {
+            message('error',error.message);$('frameSummary').textContent='请检查文件格式或帧范围。';preview(null);return null;
+        } finally {updateControls();}
+    }
+    function selectResolution(w,h) {
+        if(active) return;
+        width=w;height=h;needsConfirmation=false;
+        activeButtons(resolutionButtons,b=>Number(b.dataset.width)===w&&Number(b.dataset.height)===h);
+        $('resolutionHint').textContent=selectedFile?'已确认 '+w+'×'+h+'；若实际分辨率不同，请重新选择。':'';
+        validate(true);
+    }
+    function loadFile(file) {
+        if(!file||active) return;
+        selectedFile=file;needsConfirmation=false;
+        $('fileInfo').hidden=false;$('fileName').textContent=file.name;
+        $('fileSize').textContent=file.size.toLocaleString('zh-CN')+' 字节（'+formatBytes(file.size)+'）';
+        $('allFrames').checked=true;
+        $('progressArea').hidden=true;$('progress').value=0;
+        const options=EndianCore.candidates(file.size);
+        if(options.length===1) {
+            width=options[0].width;height=options[0].height;
+            activeButtons(resolutionButtons,b=>Number(b.dataset.width)===width&&Number(b.dataset.height)===height);
+        } else if(options.length>1) {
+            needsConfirmation=true;
+            if(!options.some(r=>r.width===width&&r.height===height)) {width=options[0].width;height=options[0].height;}
+            activeButtons(resolutionButtons,b=>Number(b.dataset.width)===width&&Number(b.dataset.height)===height);
         }
-
-        function setActiveButton(buttons, activeButton) {
-            buttons.forEach(button => button.classList.toggle('option-active', button === activeButton));
-        }
-
-        function updateExpectedSize() {
-            const bytes = getExpectedBytes();
-            expectedSize.textContent = `16位文件应为 ${bytes.toLocaleString('zh-CN')} 字节（${formatBytes(bytes)}）`;
-        }
-
-        function showValidation(type, message) {
-            const styles = {
-                info: 'bg-blue-50 border-blue-200 text-blue-700',
-                success: 'bg-green-50 border-green-200 text-green-700',
-                error: 'bg-red-50 border-red-200 text-red-700'
-            };
-            validationMessage.className = `rounded-lg border p-3 text-sm mb-4 ${styles[type]}`;
-            validationMessage.textContent = message;
-        }
-
-        function validateFile() {
-            convertButton.disabled = true;
-            outputPreview.textContent = '--';
-
-            if (!selectedFile || !inputBuffer) {
-                showValidation('info', '请先选择文件。工具会按分辨率校验文件大小。');
-                return false;
+        $('resolutionHint').textContent=options.length>1 ? '可能是：'+options.map(r=>r.width+'×'+r.height+'（'+(file.size/EndianCore.frameBytes(r.width,r.height))+'帧）').join('、')+'。请确认。'
+            : options.length===1 ? '文件大小唯一匹配此预设分辨率。' : '无法按完整帧匹配当前预设，请检查分辨率或文件头。';
+        validate(true);
+    }
+    function download(blob,name) {
+        const url=URL.createObjectURL(blob), link=document.createElement('a');
+        link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+        window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+    async function convertAndDownload() {
+        if(active) return;
+        const p=validate();if(!p) return;
+        const file=selectedFile, name=EndianCore.outputName(file.name,direction,width,height,p);
+        const direct=$('saveMode').value==='direct'||($('saveMode').value==='auto'&&p.bytes>blobLimit);
+        const job={cancelled:false,finishing:false};active=job;updateControls();$('convertButton').disabled=true;
+        $('progressArea').hidden=false;$('progress').value=0;$('progressText').textContent=direct?'请选择输出文件位置…':'正在转换…';
+        let writer=null;
+        try {
+            if(direct) {
+                const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'16位RAW文件',accept:{'application/octet-stream':['.raw']}}]});
+                if(job.cancelled) throw EndianCore.abortError();
+                writer=await handle.createWritable();
             }
-
-            const expected = getExpectedBytes();
-            if (selectedFile.size !== expected) {
-                showValidation(
-                    'error',
-                    `文件大小不匹配：当前文件为 ${selectedFile.size.toLocaleString('zh-CN')} 字节，` +
-                    `${selectedWidth}×${selectedHeight} 的16位RAW文件应为 ${expected.toLocaleString('zh-CN')} 字节。`
-                );
-                return false;
+            const parts=[];
+            for await(const chunk of EndianCore.chunks(file,p,{cancelled:()=>job.cancelled})) {
+                if(writer) await writer.write(chunk.bytes);else parts.push(chunk.bytes);
+                $('progress').value=chunk.done/p.bytes*100;
+                $('progressText').textContent='已处理 '+formatBytes(chunk.done)+' / '+formatBytes(p.bytes)+'（'+Math.floor(chunk.done/p.bytes*100)+'%）';
+                await new Promise(resolve=>setTimeout(resolve,0));
             }
-
-            convertButton.disabled = false;
-            showValidation(
-                'success',
-                `校验通过：${selectedWidth}×${selectedHeight}，共 ${(selectedWidth * selectedHeight).toLocaleString('zh-CN')} 个16位像素。`
-            );
-            return true;
-        }
-
-        function selectResolution(width, height) {
-            selectedWidth = width;
-            selectedHeight = height;
-            const activeButton = resolutionButtons.find(
-                button => Number(button.dataset.width) === width && Number(button.dataset.height) === height
-            );
-            setActiveButton(resolutionButtons, activeButton);
-            updateExpectedSize();
-            validateFile();
-        }
-
-        function autoDetectResolution(size) {
-            return RESOLUTIONS.find(item => item.width * item.height * 2 === size) || null;
-        }
-
-        async function loadFile(file) {
-            if (!file) return;
-
-            selectedFile = file;
-            inputBuffer = await file.arrayBuffer();
-            fileName.textContent = file.name;
-            fileSize.textContent = `${file.size.toLocaleString('zh-CN')} 字节（${formatBytes(file.size)}）`;
-            fileInfo.classList.remove('hidden');
-            inputPreview.textContent = bytesToHex(new Uint8Array(inputBuffer));
-
-            const detected = autoDetectResolution(file.size);
-            if (detected) {
-                selectResolution(detected.width, detected.height);
+            if(job.cancelled) throw EndianCore.abortError();
+            job.finishing=true;updateControls();
+            if(writer) {
+                $('progressText').textContent='正在完成保存…';
+                await writer.close();writer=null;
+                message('success','转换并保存完成：'+name+'，共 '+p.frames+' 帧。');
             } else {
-                validateFile();
+                download(new Blob(parts,{type:'application/octet-stream'}),name);
+                message('success','转换完成，已发起下载：'+name+'，共 '+p.frames+' 帧。');
             }
+            $('progressText').textContent='完成 · '+p.frames+' 帧 · '+formatBytes(p.bytes);
+        } catch(error) {
+            let abortFailed=false;
+            if(writer) {try{await writer.abort();}catch{abortFailed=true;}}
+            const cancelled=error.name==='AbortError';
+            if(abortFailed) message('error','转换未完成，临时写入未能确认回滚，请检查输出文件。'+error.message);
+            else if(cancelled) message('','已取消转换，未生成完整输出文件。');
+            else message('error','转换失败：'+error.message);
+            $('progressText').textContent=cancelled?'已取消':'未完成';
+        } finally {
+            active=null;updateControls();
+            $('convertButton').disabled=!selectedFile||needsConfirmation;
         }
-
-        function buildOutputName() {
-            const baseName = selectedFile.name.replace(/\.[^.]+$/, '') || 'converted';
-            return `${baseName}_${selectedDirection}_${selectedWidth}x${selectedHeight}.raw`;
-        }
-
-        function convertAndDownload() {
-            if (!validateFile()) return;
-
-            try {
-                const converted = swapEndian16(inputBuffer);
-                outputPreview.textContent = bytesToHex(converted);
-
-                const blob = new Blob([converted], { type: 'application/octet-stream' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = buildOutputName();
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-                showValidation('success', `转换完成，已下载：${link.download}`);
-            } catch (error) {
-                showValidation('error', `转换失败：${error.message}`);
-            }
-        }
-
-        function resetTool() {
-            selectedFile = null;
-            inputBuffer = null;
-            fileInput.value = '';
-            fileInfo.classList.add('hidden');
-            inputPreview.textContent = '--';
-            outputPreview.textContent = '--';
-            validateFile();
-        }
-
-        resolutionButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                selectResolution(Number(button.dataset.width), Number(button.dataset.height));
-            });
-        });
-
-        directionButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                selectedDirection = button.dataset.direction;
-                setActiveButton(directionButtons, button);
-                outputPreview.textContent = '--';
-            });
-        });
-
-        fileInput.addEventListener('change', event => loadFile(event.target.files[0]));
-        convertButton.addEventListener('click', convertAndDownload);
-        resetButton.addEventListener('click', resetTool);
-
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, event => {
-                event.preventDefault();
-                dropZone.classList.add('border-primary', 'bg-blue-50');
-            });
-        });
-
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, event => {
-                event.preventDefault();
-                dropZone.classList.remove('border-primary', 'bg-blue-50');
-            });
-        });
-
-        dropZone.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
-
-        updateExpectedSize();
-
-        // 暴露纯转换函数，便于自动化验证。
-        window.endianConverter = { swapEndian16, resolutions: RESOLUTIONS };
-    </script>
-</body>
-</html>
+    }
+    function reset() {
+        if(active) return;
+        selectedFile=null;needsConfirmation=false;++previewTicket;
+        $('fileInput').value='';$('fileInfo').hidden=true;$('resolutionHint').textContent='';
+        $('allFrames').checked=true;$('startFrame').value=$('endFrame').value=1;
+        $('progressArea').hidden=true;validate();
+    }
+    for(const button of resolutionButtons) button.addEventListener('click',()=>selectResolution(Number(button.dataset.width),Number(button.dataset.height)));
+    for(const button of directionButtons) button.addEventListener('click',()=>{
+        if(active) return;direction=button.dataset.direction;
+        activeButtons(directionButtons,b=>b.dataset.direction===direction);validate();
+    });
+    $('fileInput').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value='';});
+    $('allFrames').addEventListener('change',()=>validate());
+    for(const id of ['startFrame','endFrame']) $(id).addEventListener('input',()=>validate());
+    $('saveMode').addEventListener('change',()=>validate());
+    $('convertButton').addEventListener('click',convertAndDownload);
+    $('resetButton').addEventListener('click',reset);
+    $('cancelButton').addEventListener('click',()=>{if(active){active.cancelled=true;updateControls();$('progressText').textContent='正在取消…';}});
+    $('dropZone').addEventListener('click',e=>{if(active)e.preventDefault();});
+    for(const type of ['dragenter','dragover']) $('dropZone').addEventListener(type,e=>{e.preventDefault();if(!active)$('dropZone').classList.add('over');});
+    for(const type of ['dragleave','drop']) $('dropZone').addEventListener(type,e=>{e.preventDefault();$('dropZone').classList.remove('over');});
+    $('dropZone').addEventListener('drop',e=>{
+        if(active)return;
+        if(e.dataTransfer.files.length>1){message('error','请一次放入一个文件；该文件内可以有任意数量的连续帧。');return;}
+        loadFile(e.dataTransfer.files[0]);
+    });
+    document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();});
+    document.addEventListener('drop',e=>{if(e.dataTransfer.files.length)e.preventDefault();});
+    $('directOption').disabled=!supportsDirect;
+    window.endianConverter=EndianCore;
+    validate();
+})();
+</script>
+</main></body></html>
